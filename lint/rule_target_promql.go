@@ -43,7 +43,7 @@ func NewTargetPromQLRule() *TargetRuleFunc {
 		fn: func(d Dashboard, p Panel, t Target) TargetRuleResults {
 			r := TargetRuleResults{}
 
-			if t := getTemplateDatasource(d); t == nil || t.Query != Prometheus {
+			if !d.targetIsPrometheus(t) {
 				// Missing template datasources is a separate rule.
 				return r
 			}

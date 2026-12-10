@@ -21,7 +21,7 @@ func NewTargetRequiredMatchersRule(config *TargetRequiredMatchersRuleSettings) *
 			r := TargetRuleResults{}
 			// TODO: The RuleSet should be responsible for routing rule checks based on their query type (prometheus, loki, mysql, etc)
 			// and for ensuring that the datasource is set.
-			if t := getTemplateDatasource(d); t == nil || t.Query != Prometheus {
+			if !d.targetIsPrometheus(t) {
 				// Missing template datasource is a separate rule.
 				// Non prometheus datasources don't have rules yet
 				return r
