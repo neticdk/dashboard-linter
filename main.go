@@ -123,10 +123,10 @@ var rulesCmd = &cobra.Command{
 	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		rules := lint.NewRuleSet(ExperimentalFlag, lint.ConfigurationRuleSettings{})
-		fmt.Fprintf(os.Stdout, "%-40s %-15s %s\n", "Rule Name", "Stability", "Description")
-		fmt.Fprintf(os.Stdout, "%-40s %-15s %s\n", "---------", "---------", "-----------")
+		_, _ = fmt.Fprintf(os.Stdout, "%-40s %-15s %s\n", "Rule Name", "Stability", "Description")
+		_, _ = fmt.Fprintf(os.Stdout, "%-40s %-15s %s\n", "---------", "---------", "-----------")
 		for _, rule := range rules.Rules() {
-			fmt.Fprintf(os.Stdout, "%-40s %-15s %s\n", rule.Name(), rule.Stability(), rule.Description())
+			_, _ = fmt.Fprintf(os.Stdout, "%-40s %-15s %s\n", rule.Name(), rule.Stability(), rule.Description())
 		}
 		return nil
 	},
