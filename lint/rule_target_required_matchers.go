@@ -3,13 +3,13 @@ package lint
 import (
 	"fmt"
 
-	"github.com/prometheus/alertmanager/config"
+	amcommon "github.com/prometheus/alertmanager/config/common"
 	"github.com/prometheus/prometheus/model/labels"
 	"github.com/prometheus/prometheus/promql/parser"
 )
 
 type TargetRequiredMatchersRuleSettings struct {
-	Matchers config.Matchers `yaml:"matchers"`
+	Matchers amcommon.Matchers `yaml:"matchers"`
 }
 
 func NewTargetRequiredMatchersRule(config *TargetRequiredMatchersRuleSettings) *TargetRuleFunc {

@@ -28,6 +28,7 @@ const (
 	userEmail    = "__user.email"
 	timeFilter   = "timeFilter"
 	timeFilter2  = "__timeFilter"
+	auto         = "__auto"
 	// magicTimeRange = model.Duration(time.Hour*24*211 + time.Hour*12 + time.Minute*44 + time.Second*22 + time.Millisecond*50) // 211d12h44m22s50ms
 	magicTimeRange = 11277964 // seconds 130d12h46m4s
 	magicEpoch     = float64(1294671549254)
@@ -123,6 +124,10 @@ var globalVariables = []*placeholder{
 		variable: timeFilter2,
 		valType:  valTypeString, // not really a string, but currently we do only support prometheus queries, and this would not be a valid prometheus query...
 	},
+	{
+		variable: auto,
+		valType:  valTypeTimeRange,
+	},
 }
 
 // var supportedFormatOptions = []string{"csv", "distributed", "doublequote", "glob", "json", "lucene", "percentencode", "pipe", "raw", "regex", "singlequote", "sqlstring", "text", "queryparam"}
@@ -176,7 +181,7 @@ func expandVariables(expr string, variables []Template) (string, error) {
 	expr = variableRegexp.ReplaceAllStringFunc(expr, RegexpExpandVariables)
 
 	// Check if the expression can be parsed
-	_, err := parser.ParseExpr(expr)
+	_, err := parser.NewParser(parser.Options{}).ParseExpr(expr)
 	if err != nil {
 		// not using promql parser error since it contains memory address which is hard to test...
 		return "", fmt.Errorf("failed to parse expression: %s", expr)

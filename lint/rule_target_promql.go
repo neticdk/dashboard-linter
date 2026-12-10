@@ -27,7 +27,7 @@ func parsePromQL(expr string, variables []Template) (parser.Expr, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not expand variables: %w", err)
 	}
-	return parser.ParseExpr(expr)
+	return parser.NewParser(parser.Options{}).ParseExpr(expr)
 }
 
 // NewTargetPromQLRule builds a lint rule for panels with Prometheus queries which checks:
@@ -43,8 +43,10 @@ func NewTargetPromQLRule() *TargetRuleFunc {
 		fn: func(d Dashboard, p Panel, t Target) TargetRuleResults {
 			r := TargetRuleResults{}
 
-			if t := getTemplateDatasource(d); t == nil || t.Query != Prometheus {
-				// Missing template datasources is a separate rule.
+			if !d.targetIsPrometheus(t) {
+				// The target resolves to another datasource, or the
+				// dashboard-level datasource is not Prometheus. Missing
+				// template datasources is a separate rule.
 				return r
 			}
 

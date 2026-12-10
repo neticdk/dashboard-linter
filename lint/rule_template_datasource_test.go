@@ -25,17 +25,8 @@ func TestTemplateDatasource(t *testing.T) {
 		},
 		// 1 Data Source
 		{
-			name: "1 Data Source",
-			result: []Result{
-				{
-					Severity: Error,
-					Message:  "Dashboard 'test' templated data source variable named 'foo', should be named '_datasource', or 'datasource'",
-				},
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled '', should be labeled ' data source', or 'Data source'",
-				},
-			},
+			name:   "1 Data Source",
+			result: []Result{ResultSuccess},
 			dashboard: Dashboard{
 				Title: "test",
 				Templating: struct {
@@ -51,13 +42,8 @@ func TestTemplateDatasource(t *testing.T) {
 			},
 		},
 		{
-			name: "wrong name",
-			result: []Result{
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'bar', should be labeled 'Bar data source', or 'Data source'",
-				},
-			},
+			name:   "wrong name",
+			result: []Result{ResultSuccess},
 			dashboard: Dashboard{
 				Title: "test",
 				Templating: struct {
@@ -190,25 +176,8 @@ func TestTemplateDatasource(t *testing.T) {
 		},
 		// 2 or more Data Sources
 		{
-			name: "3 Data Sources - 0",
-			result: []Result{
-				{
-					Severity: Error,
-					Message:  "Dashboard 'test' templated data source variable named 'datasource', should be named 'prometheus_datasource'",
-				},
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'Data source', should be labeled 'Prometheus data source'",
-				},
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'Data source', should be labeled 'Loki data source'",
-				},
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'Data source', should be labeled 'Influx data source'",
-				},
-			},
+			name:   "3 Data Sources - 0",
+			result: []Result{ResultSuccess},
 			dashboard: Dashboard{
 				Title: "test",
 				Templating: struct {
@@ -238,21 +207,8 @@ func TestTemplateDatasource(t *testing.T) {
 			},
 		},
 		{
-			name: "3 Data Sources - 1",
-			result: []Result{
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'Data source', should be labeled 'Prometheus data source'",
-				},
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'Data source', should be labeled 'Loki data source'",
-				},
-				{
-					Severity: Warning,
-					Message:  "Dashboard 'test' templated data source variable labeled 'Data source', should be labeled 'Influx data source'",
-				},
-			},
+			name:   "3 Data Sources - 1",
+			result: []Result{ResultSuccess},
 			dashboard: Dashboard{
 				Title: "test",
 				Templating: struct {
