@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-
-	"github.com/grafana/grafana-foundation-sdk/go/dashboard"
 )
 
 type Severity int
@@ -208,20 +206,37 @@ type Panel struct {
 	Options     json.RawMessage `json:"options,omitempty"`
 }
 
+type FieldConfig struct {
+	Defaults  Defaults   `json:"defaults,omitempty"`
+	Overrides []Override `json:"overrides,omitempty"`
+}
+
+type Override struct {
+	OverrideProperties []OverrideProperty `json:"properties"`
+}
+
+type OverrideProperty struct {
+	Id    string `json:"id"`
+	Value any    `json:"value"`
+}
+
+// oversimplified Reduce options
+type ReduceOptions struct {
+	Fields string   `json:"fields,omitempty"`
+	Calcs  []string `json:"[]calcs,omitempty"`
+	Values bool     `json:"values,omitempty"`
+	Limit  int      `json:"limit,omitempty"`
+}
+
 // Stat panel options is a deliberately incomplete representation of the stat panel options from grafana.
 // The properties which are extracted from JSON are only those used for linting purposes.
 type StatOptions struct {
 	ReduceOptions ReduceOptions `json:"reduceOptions,omitempty"`
 }
 
-// oversimplified Reduce options
-type ReduceOptions struct {
-	Fields string `json:"fields,omitempty"`
-}
-
-type FieldConfig struct {
-	Defaults  dashboard.FieldConfig
-	Overrides []dashboard.DashboardFieldConfigSourceOverrides
+type Defaults struct {
+	Unit     string          `json:"unit,omitempty"`
+	Mappings json.RawMessage `json:"mappings,omitempty"`
 }
 
 // GetPanels returns the all panels nested inside the panel (inc the current panel)
@@ -265,7 +280,17 @@ type Dashboard struct {
 	} `json:"annotations"`
 	Rows     []Row   `json:"rows,omitempty"`
 	Panels   []Panel `json:"panels,omitempty"`
-	Editable bool    `json:"editable,omitempty"`
+	Editable bool    `json:"editable"` // Do not omitempty, since false is seen as empty, and if it is not included, it defaults to true.
+
+	// Kubernetes shaped dashboards will include an APIVersion and Kind
+	APIVersion string `json:"apiVersion,omitempty"`
+	// When reading a kubernetes encoded dashboard, the Dashboard will be
+	Spec json.RawMessage `json:"spec,omitempty"`
+	// V2ParseError is set when a v2 spec could not be fully unmarshalled.
+	// Rules other than v2-required-fields-rule are skipped for such dashboards
+	// to avoid false positives from empty/zero-value fields.
+	V2ParseError    bool   `json:"-"`
+	V2ParseErrorMsg string `json:"-"`
 }
 
 // GetPanels returns the all panels whether they are nested in the (now deprecated) "rows" property or
@@ -307,6 +332,23 @@ func NewDashboard(buf []byte) (Dashboard, error) {
 	var dash Dashboard
 	if err := json.Unmarshal(buf, &dash); err != nil {
 		return dash, err
+	}
+	// Support kubernetes flavored dashboards
+	if dash.Spec != nil {
+		apiVersion := dash.APIVersion
+		// The v2 schema is structurally different and handled by its own adapter.
+		if isV2APIVersion(apiVersion) {
+			return newDashboardFromV2(dash.Spec, apiVersion)
+		}
+		if apiVersion != "" {
+			if !strings.HasPrefix(apiVersion, "v0") && !strings.HasPrefix(apiVersion, "v1") {
+				return dash, fmt.Errorf("unsupported apiVersion")
+			}
+		}
+		if err := json.Unmarshal(dash.Spec, &dash); err != nil {
+			return dash, err
+		}
+		dash.APIVersion = apiVersion // preserve the original APIVersion
 	}
 	return dash, nil
 }

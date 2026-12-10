@@ -11,15 +11,21 @@ import (
 // ConfigurationFile contains a map for rule exclusions, and warnings, where the key is the
 // rule name to be excluded or downgraded to a warning
 type ConfigurationFile struct {
-	Exclusions map[string]*ConfigurationRuleEntries `yaml:"exclusions"`
-	Warnings   map[string]*ConfigurationRuleEntries `yaml:"warnings"`
-	Verbose    bool                                 `yaml:"-"`
-	Autofix    bool                                 `yaml:"-"`
+	Exclusions   map[string]*ConfigurationRuleEntries `yaml:"exclusions"`
+	Warnings     map[string]*ConfigurationRuleEntries `yaml:"warnings"`
+	RuleSettings ConfigurationRuleSettings            `yaml:"settings,omitempty"`
+	Verbose      bool                                 `yaml:"-"`
+	Autofix      bool                                 `yaml:"-"`
 }
 
 type ConfigurationRuleEntries struct {
 	Reason  string               `json:"reason,omitempty"`
 	Entries []ConfigurationEntry `json:"entries,omitempty"`
+}
+
+type ConfigurationRuleSettings struct {
+	TemplateRequiredVariablesRule *TemplateRequiredVariablesRuleSettings `yaml:"template-required-variables-rule,omitempty"`
+	TargetRequiredMatchersRule    *TargetRequiredMatchersRuleSettings    `yaml:"target-required-matchers-rule,omitempty"`
 }
 
 // ConfigurationEntry will exist precisely once for every instance of a rule violation you wish
@@ -41,23 +47,22 @@ func (cre *ConfigurationRuleEntries) AddEntry(e ConfigurationEntry) {
 }
 
 func (ce *ConfigurationEntry) IsMatch(r ResultContext) bool {
-	ret := true
 	if ce.Dashboard != "" && r.Dashboard != nil && ce.Dashboard != r.Dashboard.Title {
-		ret = false
+		return false
 	}
 
 	if ce.Panel != "" && r.Panel != nil && ce.Panel != r.Panel.Title {
-		ret = false
+		return false
 	}
 
 	if r.Target != nil && ce.TargetIdx != "" {
 		idx, err := strconv.Atoi(ce.TargetIdx)
 		if err == nil && idx != r.Target.Idx {
-			ret = false
+			return false
 		}
 	}
 
-	return ret
+	return true
 }
 
 func (cf *ConfigurationFile) Apply(res ResultContext) ResultContext {
@@ -124,6 +129,10 @@ func NewConfigurationFile() *ConfigurationFile {
 	return &ConfigurationFile{
 		Exclusions: map[string]*ConfigurationRuleEntries{},
 		Warnings:   map[string]*ConfigurationRuleEntries{},
+		RuleSettings: ConfigurationRuleSettings{
+			TemplateRequiredVariablesRule: &TemplateRequiredVariablesRuleSettings{},
+			TargetRequiredMatchersRule:    &TargetRequiredMatchersRuleSettings{},
+		},
 	}
 }
 
@@ -134,7 +143,7 @@ func (cf *ConfigurationFile) Load(path string) error {
 	} else if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	dec := yaml.NewDecoder(f)
 	if err = dec.Decode(cf); err != nil {

@@ -2,6 +2,8 @@ package lint
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestTargetPromQLRule(t *testing.T) {
@@ -54,7 +56,7 @@ func TestTargetPromQLRule(t *testing.T) {
 		{
 			result: []Result{{
 				Severity: Error,
-				Message:  "Dashboard 'dashboard', panel 'panel', target idx '0' invalid PromQL query 'foo(bar.baz)': 1:8: parse error: unexpected character: '.'",
+				Message:  "Dashboard 'dashboard', panel 'panel', target idx '0' invalid PromQL query 'foo(bar.baz)': could not expand variables: failed to parse expression: foo(bar.baz)",
 			}},
 			panel: Panel{
 				Title: "panel",
@@ -113,7 +115,7 @@ func TestTargetPromQLRule(t *testing.T) {
 				Type:  "singlestat",
 				Targets: []Target{
 					{
-						Expr: `sum (rate(foo[$interval:$resolution]))`,
+						Expr: `max by($var) (rate(cpu{}[$interval:$resolution]))`,
 					},
 				},
 			},
@@ -134,7 +136,7 @@ func TestTargetPromQLRule(t *testing.T) {
 		{
 			result: []Result{{
 				Severity: Error,
-				Message:  "Dashboard 'dashboard', panel 'panel', target idx '0' invalid PromQL query '': unknown position: parse error: no expression found in input",
+				Message:  "Dashboard 'dashboard', panel 'panel', target idx '0' invalid PromQL query '': could not expand variables: failed to parse expression: ",
 			}},
 			panel: Panel{
 				Title: "panel",
@@ -155,7 +157,7 @@ func TestTargetPromQLRule(t *testing.T) {
 				},
 				{
 					Severity: Error,
-					Message:  "Dashboard 'dashboard', panel 'panel', target idx '0' invalid PromQL query '': unknown position: parse error: no expression found in input",
+					Message:  "Dashboard 'dashboard', panel 'panel', target idx '0' invalid PromQL query '': could not expand variables: failed to parse expression: ",
 				},
 			},
 			panel: Panel{
@@ -195,6 +197,11 @@ func TestTargetPromQLRule(t *testing.T) {
 						Current: map[string]interface{}{"value": "$__auto_interval_sampling"},
 					},
 					{
+						Name:    "var",
+						Type:    "query",
+						Current: map[string]interface{}{"value": "value"},
+					},
+					{
 						Type: "resolution",
 						Name: "resolution",
 						Options: []RawTemplateValue{
@@ -214,5 +221,53 @@ func TestTargetPromQLRule(t *testing.T) {
 		}
 
 		testMultiResultRule(t, linter, dashboard, tc.result)
+	}
+}
+
+// A dashboard can query more than one datasource: one datasource variable per
+// datasource, and each target names the variable it queries. The rule checks
+// the targets that query Prometheus and skips the ones that query another
+// datasource, such as Loki.
+func TestTargetPromQLRuleMixedDatasourceDashboards(t *testing.T) {
+	linter := NewTargetPromQLRule()
+
+	dashboard := Dashboard{
+		Title: "mixed datasource dashboard",
+		Templating: struct {
+			List []Template `json:"list"`
+		}{List: []Template{
+			{Type: "datasource", Name: "prometheus_datasource", Query: "prometheus"},
+			{Name: "loki_datasource", Type: "datasource", Query: "loki"},
+		}},
+		Panels: []Panel{
+			{
+				Title: "metrics",
+				Type:  "timeseries",
+				Targets: []Target{
+					{Expr: `up{job=~"$job", instance=~"$instance"}`, Datasource: "${prometheus_datasource}"},
+				},
+			},
+			{
+				Title: "logs",
+				Type:  "timeseries",
+				Targets: []Target{
+					{Expr: `{app="foo"} | json`, Datasource: "${loki_datasource}"},
+				},
+			},
+		},
+	}
+
+	rs := ResultSet{}
+	linter.Lint(dashboard, &rs)
+	require.Len(t, rs.results, 2)
+	for _, rc := range rs.results {
+		for _, r := range rc.Result.Results {
+			// A skipped target produces Quiet, a valid PromQL target
+			// produces Success. Both mean the rule did not report the
+			// target.
+			if r.Severity != Quiet {
+				require.Equal(t, ResultSuccess.Severity, r.Severity, "panel %s", rc.Panel.Title)
+			}
+		}
 	}
 }

@@ -17,7 +17,7 @@ func parseLogQL(expr string, variables []Template) (syntax.Expr, error) {
 }
 
 func NewTargetLogQLAutoRule() *TargetRuleFunc {
-	autoDuration, err := time.ParseDuration(globalVariables["__auto"].(string))
+	autoDuration, err := time.ParseDuration(logqlGlobalVariables["__auto"].(string))
 	if err != nil {
 		panic(err)
 	}
@@ -25,6 +25,7 @@ func NewTargetLogQLAutoRule() *TargetRuleFunc {
 	return &TargetRuleFunc{
 		name:        "target-logql-auto-rule",
 		description: "Checks that each Loki target uses $__auto for range vectors when appropriate.",
+		stability:   ruleStabilityStable,
 		fn: func(d Dashboard, p Panel, t Target) TargetRuleResults {
 			r := TargetRuleResults{}
 
@@ -33,16 +34,8 @@ func NewTargetLogQLAutoRule() *TargetRuleFunc {
 				return r
 			}
 
-			// check if the datasource is Loki
-			isLoki := false
-			if templateDS := getTemplateDatasource(d); templateDS != nil && templateDS.Query == Loki {
-				isLoki = true
-			} else if ds, err := t.GetDataSource(); err == nil && ds.Type == Loki {
-				isLoki = true
-			}
-
 			// skip if the datasource is not Loki
-			if !isLoki {
+			if !d.targetIsLoki(t) {
 				return r
 			}
 
@@ -63,7 +56,7 @@ func NewTargetLogQLAutoRule() *TargetRuleFunc {
 
 			// Inspect the parsed expression to check for fixed durations
 			Inspect(parsedExpr, func(node syntax.Expr) bool {
-				if logRange, ok := node.(*syntax.LogRange); ok {
+				if logRange, ok := node.(*syntax.LogRangeExpr); ok {
 					if logRange.Interval != autoDuration && !strings.Contains(originalExpr, "$__auto") {
 						hasFixedDuration = true
 						return false
@@ -95,7 +88,7 @@ func Inspect(node syntax.Expr, f func(syntax.Expr) bool) {
 		Inspect(n.Left, f)
 	case *syntax.LabelReplaceExpr:
 		Inspect(n.Left, f)
-	case *syntax.LogRange:
+	case *syntax.LogRangeExpr:
 		Inspect(n.Left, f)
 	case *syntax.PipelineExpr:
 		Inspect(n.Left, f)
