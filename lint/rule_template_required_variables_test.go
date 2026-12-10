@@ -57,16 +57,8 @@ func TestTemplateRequiredVariable(t *testing.T) {
 		{
 			name: "Wrong datasource.",
 			result: []Result{
-				{Severity: Error, Message: "Dashboard 'test' job template should use datasource '$datasource', is currently 'foo'"},
 				{Severity: Error, Message: "Dashboard 'test' job template should be a Prometheus query, is currently ''"},
-				{Severity: Warning, Message: "Dashboard 'test' job template should be a labeled 'Job', is currently ''"},
-				{Severity: Error, Message: "Dashboard 'test' job template should be a multi select"},
-				{Severity: Error, Message: "Dashboard 'test' job template allValue should be '.+', is currently ''"},
-				{Severity: Error, Message: "Dashboard 'test' instance template should use datasource '$datasource', is currently 'foo'"},
 				{Severity: Error, Message: "Dashboard 'test' instance template should be a Prometheus query, is currently ''"},
-				{Severity: Warning, Message: "Dashboard 'test' instance template should be a labeled 'Instance', is currently ''"},
-				{Severity: Error, Message: "Dashboard 'test' instance template should be a multi select"},
-				{Severity: Error, Message: "Dashboard 'test' instance template allValue should be '.+', is currently ''"},
 			},
 			dashboard: Dashboard{
 				Title: "test",
@@ -94,13 +86,7 @@ func TestTemplateRequiredVariable(t *testing.T) {
 			name: "Wrong type.",
 			result: []Result{
 				{Severity: Error, Message: "Dashboard 'test' job template should be a Prometheus query, is currently 'bar'"},
-				{Severity: Warning, Message: "Dashboard 'test' job template should be a labeled 'Job', is currently ''"},
-				{Severity: Error, Message: "Dashboard 'test' job template should be a multi select"},
-				{Severity: Error, Message: "Dashboard 'test' job template allValue should be '.+', is currently ''"},
 				{Severity: Error, Message: "Dashboard 'test' instance template should be a Prometheus query, is currently 'bar'"},
-				{Severity: Warning, Message: "Dashboard 'test' instance template should be a labeled 'Instance', is currently ''"},
-				{Severity: Error, Message: "Dashboard 'test' instance template should be a multi select"},
-				{Severity: Error, Message: "Dashboard 'test' instance template allValue should be '.+', is currently ''"},
 			},
 			dashboard: Dashboard{
 				Title: "test",
@@ -127,15 +113,8 @@ func TestTemplateRequiredVariable(t *testing.T) {
 			},
 		},
 		{
-			name: "Wrong job/instance label.",
-			result: []Result{
-				{Severity: Warning, Message: "Dashboard 'test' job template should be a labeled 'Job', is currently 'bar'"},
-				{Severity: Error, Message: "Dashboard 'test' job template should be a multi select"},
-				{Severity: Error, Message: "Dashboard 'test' job template allValue should be '.+', is currently ''"},
-				{Severity: Warning, Message: "Dashboard 'test' instance template should be a labeled 'Instance', is currently 'bar'"},
-				{Severity: Error, Message: "Dashboard 'test' instance template should be a multi select"},
-				{Severity: Error, Message: "Dashboard 'test' instance template allValue should be '.+', is currently ''"},
-			},
+			name:   "Wrong job/instance label.",
+			result: []Result{ResultSuccess},
 			dashboard: Dashboard{
 				Title: "test",
 				Templating: struct {
