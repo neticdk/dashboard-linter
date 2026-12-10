@@ -131,23 +131,28 @@ type ResultContext struct {
 }
 
 func (r Result) TtyPrint() {
+	var Reset = "\033[0m"
+	var Red = "\033[31m"
+	var Green = "\033[32m"
+	var Yellow = "\033[33m"
+	var Orange = "\033[38;5;208m"
 	var sym string
 	switch s := r.Severity; s {
 	case Success:
-		sym = "✔️"
+		sym = Green + "✔️" + Reset
 	case Fixed:
-		sym = "❌ (fixed)"
+		sym = Orange + "🛠️ (fixed)" + Reset
 	case Exclude:
 		sym = "➖"
 	case Warning:
-		sym = "⚠️"
+		sym = Yellow + "⚠️" + Reset
 	case Error:
-		sym = "❌"
+		sym = Red + "❌" + Reset
 	case Quiet:
 		return
 	}
 
-	fmt.Fprintf(os.Stdout, "[%s] %s\n", sym, r.Message)
+	_, _ = fmt.Fprintf(os.Stdout, "[%s] %s\n", sym, r.Message)
 }
 
 type ResultSet struct {
@@ -205,7 +210,7 @@ func (rs *ResultSet) ReportByRule() {
 	sort.Strings(rules)
 
 	for _, rule := range rules {
-		fmt.Fprintln(os.Stdout, byRule[rule][0].Rule.Description())
+		_, _ = fmt.Fprintln(os.Stdout, byRule[rule][0].Rule.Description())
 		for _, rr := range byRule[rule] {
 			for _, r := range rr.Result.Results {
 				if r.Severity == Exclude && !rs.config.Verbose {
@@ -225,7 +230,7 @@ func (rs *ResultSet) AutoFix(d *Dashboard) int {
 				// Fix is only present when something can be fixed
 				fixableResult.Fix(d)
 				changes++
-				r.Result.Results[i].Result.Severity = Fixed
+				r.Result.Results[i].Severity = Fixed
 			}
 		}
 	}

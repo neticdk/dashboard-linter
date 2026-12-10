@@ -3,7 +3,7 @@ package lint
 import (
 	"testing"
 
-	"github.com/prometheus/alertmanager/config"
+	amcommon "github.com/prometheus/alertmanager/config/common"
 	"github.com/prometheus/alertmanager/pkg/labels"
 )
 
@@ -13,7 +13,7 @@ func TestTemplateRequiredVariable(t *testing.T) {
 			Variables: []string{"job"},
 		},
 		&TargetRequiredMatchersRuleSettings{
-			Matchers: config.Matchers{
+			Matchers: amcommon.Matchers{
 				{
 					Name:  "instance",
 					Type:  labels.MatchRegexp,
@@ -206,7 +206,7 @@ func TestTemplateRequiredVariableNilRequiredMatchers(t *testing.T) {
 	linter := NewTemplateRequiredVariablesRule(
 		nil,
 		&TargetRequiredMatchersRuleSettings{
-			Matchers: config.Matchers{
+			Matchers: amcommon.Matchers{
 				{
 					Name:  "instance",
 					Type:  labels.MatchRegexp,

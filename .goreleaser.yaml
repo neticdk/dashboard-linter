@@ -1,0 +1,92 @@
+version: 2
+
+project_name: dashboard-linter
+
+builds:
+  - id: dashboard-linter
+    main: .
+    binary: dashboard-linter
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+
+archives:
+  - id: dashboard-linter
+    # action/lib.sh release_asset builds this same name. Update both together.
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: 'checksums.txt'
+  algorithm: sha256
+
+dockers_v2:
+  - id: dashboard-linter
+    ids:
+      - dashboard-linter
+    images:
+      - ghcr.io/grafana/dashboard-linter
+    tags:
+      - "v{{ .Version }}"
+      - "{{ if not .Prerelease }}v{{ .Major }}.{{ .Minor }}{{ end }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    extra_files:
+      - LICENSE
+    labels:
+      org.opencontainers.image.title: "{{ .ProjectName }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.version: "{{ .Version }}"
+    annotations:
+      org.opencontainers.image.source: "{{ .GitURL }}"
+      org.opencontainers.image.description: "A command-line application to lint Grafana dashboards."
+      org.opencontainers.image.licenses: "Apache-2.0"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+      - '^ci:'
+      - 'Merge pull request'
+      - 'Merge branch'
+  groups:
+    - title: Dependencies
+      regexp: '^.*?(build|chore)\(deps\)!?:.+$'
+      order: 100
+    - title: Others
+      order: 999
+
+release:
+  github:
+    owner: grafana
+    name: dashboard-linter
+  draft: false
+  prerelease: auto

@@ -28,6 +28,7 @@ func (f DashboardRuleFunc) Lint(d Dashboard, s *ResultSet) {
 	}
 	rr := make([]FixableResult, len(dashboardResults))
 	for i, r := range dashboardResults {
+		r := r // capture loop variable
 		var fix func(*Dashboard)
 		if r.Fix != nil {
 			fix = func(dashboard *Dashboard) {
@@ -185,12 +186,16 @@ func NewRuleSet(experimental bool, ruleSettings ConfigurationRuleSettings) RuleS
 		NewPanelTitleDescriptionRule(),
 		NewPanelUnitsRule(),
 		NewPanelNoTargetsRule(),
+		NewTargetLogQLRule(),
+		NewTargetLogQLAutoRule(),
 		NewTargetPromQLRule(),
 		NewTargetRateIntervalRule(),
 		NewTargetJobRule(),
 		NewTargetInstanceRule(),
 		NewTargetCounterAggRule(),
 		NewUneditableRule(),
+		NewV2RequiredFieldsRule(),
+		NewElementReferenceRule(),
 	}
 	// Add experimental rules here
 	if experimental {
@@ -214,6 +219,11 @@ func (s *RuleSet) Lint(dashboards []Dashboard) (*ResultSet, error) {
 	resSet := &ResultSet{}
 	for _, d := range dashboards {
 		for _, r := range s.rules {
+			// When a v2 spec failed to unmarshal, skip all rules except
+			// v2-required-fields-rule to avoid false positives from empty fields.
+			if d.V2ParseError && r.Name() != "v2-required-fields-rule" {
+				continue
+			}
 			r.Lint(d, resSet)
 		}
 	}

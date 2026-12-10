@@ -1,6 +1,9 @@
 package lint
 
-import "fmt"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 func NewPanelUnitsRule() *PanelRuleFunc {
 	validUnits := []string{
@@ -71,10 +74,29 @@ func NewPanelUnitsRule() *PanelRuleFunc {
 			r := PanelRuleResults{}
 			switch p.Type {
 			case panelTypeStat, panelTypeSingleStat, panelTypeGraph, panelTypeTimeTable, panelTypeTimeSeries, panelTypeGauge:
+
+				// ignore if has reduceOptions fields (for stat panels only):
+				if p.Type == "stat" {
+					var opts StatOptions
+					err := json.Unmarshal(p.Options, &opts)
+					if err == nil && hasReduceOptionsNonNumericFields(&opts.ReduceOptions) {
+						return r
+					}
+				}
+
+				//ignore this rule if has value mappings:
+				valueMappings, err := getValueMappings(p)
+				if err != nil {
+					r.AddError(d, p, err.Error())
+				}
+				if valueMappings != nil {
+					return r
+				}
+
 				configuredUnit := getConfiguredUnit(p)
 				if configuredUnit != "" {
 					for _, u := range validUnits {
-						if u == p.FieldConfig.Defaults.Unit {
+						if u == configuredUnit {
 							return r
 						}
 					}
@@ -90,16 +112,46 @@ func getConfiguredUnit(p Panel) string {
 	configuredUnit := ""
 	// First check if an override with unit exists - if no override then check if standard unit is present and valid
 	if p.FieldConfig != nil && len(p.FieldConfig.Overrides) > 0 {
-		for _, p := range p.FieldConfig.Overrides {
-			for _, o := range p.OverrideProperties {
-				if o.Id == "unit" {
-					configuredUnit = o.Value
+		for _, override := range p.FieldConfig.Overrides {
+			if len(override.OverrideProperties) > 0 {
+				for _, o := range override.OverrideProperties {
+					if o.Id == "unit" {
+						configuredUnit = o.Value.(string)
+					}
 				}
 			}
 		}
 	}
-	if configuredUnit == "" && p.FieldConfig != nil && len(p.FieldConfig.Defaults.Unit) > 0 {
+	if configuredUnit == "" && p.FieldConfig != nil && p.FieldConfig.Defaults.Unit != "" {
 		configuredUnit = p.FieldConfig.Defaults.Unit
 	}
 	return configuredUnit
+}
+
+func getValueMappings(p Panel) (any, error) {
+	var valueMappings any
+	// First check if an override with unit exists - if no override then check if standard unit is present and valid
+	if p.FieldConfig != nil && len(p.FieldConfig.Overrides) > 0 {
+		for _, override := range p.FieldConfig.Overrides {
+			if len(override.OverrideProperties) > 0 {
+				for _, o := range override.OverrideProperties {
+					if o.Id == "mappings" && o.Value != nil {
+						return o.Value, nil
+					}
+				}
+			}
+		}
+	}
+	if p.FieldConfig != nil && p.FieldConfig.Defaults.Mappings != nil {
+		err := json.Unmarshal(p.FieldConfig.Defaults.Mappings, &valueMappings)
+		if err != nil {
+			return valueMappings, err
+		}
+	}
+	return valueMappings, nil
+}
+
+// Numeric fields are set as empty string "". Any other value means nonnumeric on grafana stat panel.
+func hasReduceOptionsNonNumericFields(reduceOpts *ReduceOptions) bool {
+	return reduceOpts.Fields != ""
 }

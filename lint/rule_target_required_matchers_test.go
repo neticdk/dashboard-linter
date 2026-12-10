@@ -5,14 +5,14 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/prometheus/alertmanager/config"
+	amcommon "github.com/prometheus/alertmanager/config/common"
 	"github.com/prometheus/alertmanager/pkg/labels"
 	"github.com/stretchr/testify/require"
 )
 
 func TestTargetRequiredMatcherRule(t *testing.T) {
 	linter := NewTargetRequiredMatchersRule(&TargetRequiredMatchersRuleSettings{
-		Matchers: config.Matchers{
+		Matchers: amcommon.Matchers{
 			{
 				Name:  "instance",
 				Type:  labels.MatchRegexp,
