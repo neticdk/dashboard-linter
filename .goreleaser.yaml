@@ -25,7 +25,6 @@ builds:
 
 archives:
   - id: dashboard-linter
-    # action/lib.sh release_asset builds this same name. Update both together.
     name_template: >-
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
     formats: [tar.gz]
@@ -45,7 +44,7 @@ dockers_v2:
     ids:
       - dashboard-linter
     images:
-      - ghcr.io/grafana/dashboard-linter
+      - ghcr.io/neticdk/dashboard-linter
     tags:
       - "v{{ .Version }}"
       - "{{ if not .Prerelease }}v{{ .Major }}.{{ .Minor }}{{ end }}"
@@ -86,7 +85,7 @@ changelog:
 
 release:
   github:
-    owner: grafana
+    owner: neticdk
     name: dashboard-linter
   draft: false
   prerelease: auto
